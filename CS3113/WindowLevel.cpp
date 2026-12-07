@@ -108,6 +108,13 @@ bool WindowLevel::touchingFlipZone() const
     return false;
 }
 
+// Starts shaking this window
+void WindowLevel::startShake()
+{
+    if (mShakeTimer <= 0.0f) mShakeHome = GetWindowPosition();
+    mShakeTimer = SHAKE_TIME;
+}
+
 void WindowLevel::initialise()
 {
     mGameState.nextSceneID = NO_SCENE;
@@ -124,6 +131,9 @@ void WindowLevel::initialise()
     mNextBridge  = 0;
     mFacing      = 1;
     mStartTimer  = START_DELAY;
+    mShakeTimer  = 0.0f;
+    mCaught      = false;
+    mUnlocked    = false;
 
     /*
         ----------- THIS WINDOW -----------
@@ -286,6 +296,27 @@ void WindowLevel::update(float deltaTime)
 {
     if (!mUsed) return;
 
+    // Shake the window around its spot, getting weaker as time runs out
+    if (mShakeTimer > 0.0f)
+    {
+        mShakeTimer -= deltaTime;
+
+        if (mShakeTimer > 0.0f)
+        {
+            int strength = (int)(SHAKE_STRENGTH * mShakeTimer / SHAKE_TIME);
+            SetWindowPosition((int)mShakeHome.x + GetRandomValue(-strength, strength),
+                              (int)mShakeHome.y + GetRandomValue(-strength, strength));
+        }
+        else SetWindowPosition((int)mShakeHome.x, (int)mShakeHome.y);   // Back to its spot
+    }
+
+    // Caught by a slime: wait for the shake to finish, then lose
+    if (mCaught)
+    {
+        if (mShakeTimer <= 0.0f) mGameState.nextSceneID = LOSE;
+        return;
+    }
+
     Vector2 windowPos = GetWindowPosition();
     float   width     = (float)GetScreenWidth();
     float   height    = (float)GetScreenHeight();
@@ -346,6 +377,13 @@ void WindowLevel::update(float deltaTime)
         // Keep track of the order even when the wizard is somewhere else
         // so the goal knows when to stop being grey
         mNextBridge = nextBridge;
+
+        // Shake the goal once when the order is right
+        if (role == "goal" && !mUnlocked && mNextBridge == (int)mBridges.size())
+        {
+            mUnlocked = true;
+            startShake();
+        }
 
         if (owner != role) return;
 
@@ -426,7 +464,8 @@ void WindowLevel::update(float deltaTime)
         if (player->collidesWith(slime))
         {
             PlaySound(loseSound);
-            mGameState.nextSceneID = LOSE;
+            mCaught = true;   // Freeze and shake, then lose
+            startShake();
             return;
         }
     }

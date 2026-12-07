@@ -60,9 +60,16 @@ protected:
     Vector2 mFallPosition = { 0.0f, 0.0f };   // Where it would be on the screen
     float   mFallSpeed    = 0.0f;
 
+    // Window shake
+    float   mShakeTimer   = 0.0f;             // Time left shaking
+    Vector2 mShakeHome    = { 0.0f, 0.0f };   // Where the window goes back to
+    bool    mCaught       = false;            // Wizard touched a slime
+    bool    mUnlocked     = false;            // Goal already shook for the right order
+
     std::vector<std::string> allWindows() const;    // Names of every window
     std::string findWindowAt(Vector2 desktopCentre, bool includeThisWindow) const;
     bool touchingFlipZone() const;
+    void startShake();
 
 public:
     static constexpr float TILE_SIZE      = 32.0f,
@@ -71,7 +78,9 @@ public:
                            RUN_SPEED      = 150.0f,
                            SLIME_SPEED    = 90.0f,
                            MAX_FALL_SPEED = 600.0f,
-                           START_DELAY    = 3.0f;  // Countdown length
+                           START_DELAY    = 3.0f,  // Countdown length
+                           SHAKE_TIME     = 0.5f,  // How long the window shakes
+                           SHAKE_STRENGTH = 10.0f; // How far it moves in pixels
     static constexpr int   MAX_BRIDGES    = 3;    // Bridge windows main.cpp opens
 
     static std::string role;    // Which window this is
